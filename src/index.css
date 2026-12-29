@@ -1,0 +1,154 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-parchment: #F7F4EE;
+  --color-alabaster: #FBF9F5;
+  --color-limestone: #DDD5C6;
+  --color-ink: #1C1917;
+  --color-sepia: #57534E;
+  --color-forest: #1B4332;
+  --color-forest-hover: #143326;
+  --color-bronze: #78350F;
+  --color-terracotta: #9A3412;
+
+  --color-study: #151311;
+  --color-walnut: #1E1B18;
+  --color-walnut-elevated: #26221E;
+  --color-umber: #332E29;
+  --color-cream: #F2ECE1;
+  --color-ash: #ADA59A;
+  --color-sage: #52B788;
+  --color-brass: #D4A373;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  .dark body {
+    letter-spacing: 0.006em;
+  }
+
+  ::selection {
+    background-color: rgba(27, 67, 50, 0.16);
+    color: #1C1917;
+  }
+
+  .dark ::selection {
+    background-color: rgba(212, 163, 115, 0.25);
+    color: #F2ECE1;
+  }
+
+  /* Custom subtle scrollbars */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(87, 83, 78, 0.28);
+    border-radius: 9999px;
+  }
+  .dark ::-webkit-scrollbar-thumb {
+    background: rgba(173, 165, 154, 0.26);
+  }
+}
+
+/* Archival parchment dot grid for tree canvases */
+.archival-canvas-bg {
+  background-color: #F4F0E7;
+  background-image: radial-gradient(rgba(87, 83, 78, 0.16) 0.75px, transparent 0.75px);
+  background-size: 22px 22px;
+}
+
+.dark .archival-canvas-bg {
+  background-color: #141210;
+  background-image: radial-gradient(rgba(173, 165, 154, 0.14) 0.75px, transparent 0.75px);
+  background-size: 22px 22px;
+}
+
+/* Leaflet overrides to match museum parchment & candlelit dark themes */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: #EDE8DC;
+  z-index: 1;
+}
+
+.dark .leaflet-container {
+  background: #1A1714;
+}
+
+.leaflet-control-zoom {
+  border: 1px solid #DDD5C6 !important;
+  box-shadow: 0 2px 8px rgba(28, 25, 23, 0.08) !important;
+  border-radius: 8px !important;
+  overflow: hidden;
+}
+
+.dark .leaflet-control-zoom {
+  border-color: #332E29 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important;
+}
+
+.leaflet-control-zoom a {
+  background-color: #FBF9F5 !important;
+  color: #1C1917 !important;
+  border-bottom-color: #E5DEC9 !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background-color: #F1ECE1 !important;
+}
+
+.dark .leaflet-control-zoom a {
+  background-color: #1E1B18 !important;
+  color: #F2ECE1 !important;
+  border-bottom-color: #332E29 !important;
+}
+
+.dark .leaflet-control-zoom a:hover {
+  background-color: #2A2521 !important;
+}
+
+.leaflet-control-attribution {
+  background: rgba(251, 249, 245, 0.85) !important;
+  color: #57534E !important;
+  font-size: 10px !important;
+}
+
+.dark .leaflet-control-attribution {
+  background: rgba(21, 19, 17, 0.82) !important;
+  color: #ADA59A !important;
+}
+
+.dark .leaflet-control-attribution a {
+  color: #D4A373 !important;
+}
+
+/* Custom OSM surname marker labels */
+.surname-map-marker {
+  background: transparent;
+  border: none;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Accessible reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Heirloom Archive",
+  "description": "A collaborative family tree archive with locked first-time GEDCOM import, five switchable tree layouts, surname-colored OpenStreetMap migration mapping, timelines, analytics, kinship calculation, and scanned document attachments.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,154 @@
+{
+  "entities": {
+    "ArchiveState": {
+      "title": "ArchiveState",
+      "description": "Singleton archive lock and ownership state.",
+      "type": "object",
+      "properties": {
+        "initialized": { "type": "boolean", "description": "Whether initial GEDCOM import has completed." },
+        "locked": { "type": "boolean", "description": "Whether the one-time import option is globally locked." },
+        "treeTitle": { "type": "string", "minLength": 1, "maxLength": 120, "description": "Display title of the family archive." },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "Firebase Auth UID of the archive owner (admin)." },
+        "personCount": { "type": "number", "description": "Number of individuals in the archive." },
+        "familyCount": { "type": "number", "description": "Number of family unions in the archive." },
+        "rootPersonId": { "type": "string", "maxLength": 128, "description": "Default focus person ID for the tree." },
+        "importedAt": { "type": "object", "description": "Server timestamp when imported." },
+        "updatedAt": { "type": "object", "description": "Server timestamp of last state update." }
+      },
+      "required": ["initialized", "locked", "treeTitle", "ownerUid", "personCount", "familyCount", "importedAt", "updatedAt"]
+    },
+    "Person": {
+      "title": "Person",
+      "description": "Individual genealogical record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "gedcomId": { "type": "string", "maxLength": 64 },
+        "givenName": { "type": "string", "maxLength": 160 },
+        "surname": { "type": "string", "maxLength": 120 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 280 },
+        "sex": { "type": "string", "enum": ["M", "F", "X", "U"] },
+        "birthDate": { "type": "string", "maxLength": 80 },
+        "birthYear": { "type": "number" },
+        "birthMonth": { "type": "number" },
+        "birthDay": { "type": "number" },
+        "birthPlace": { "type": "string", "maxLength": 240 },
+        "deathDate": { "type": "string", "maxLength": 80 },
+        "deathYear": { "type": "number" },
+        "deathMonth": { "type": "number" },
+        "deathDay": { "type": "number" },
+        "deathPlace": { "type": "string", "maxLength": 240 },
+        "burialPlace": { "type": "string", "maxLength": 240 },
+        "occupation": { "type": "string", "maxLength": 200 },
+        "biography": { "type": "string", "maxLength": 8000 },
+        "notes": { "type": "string", "maxLength": 8000 },
+        "sources": { "type": "string", "maxLength": 4000 },
+        "avatarUrl": { "type": "string", "maxLength": 1000 },
+        "parentFamilyId": { "type": "string", "maxLength": 128 },
+        "spouseFamilyIds": { "type": "array", "description": "Bounded list of up to 20 family IDs." },
+        "events": { "type": "array", "description": "Bounded list of up to 40 life event maps." },
+        "updatedAt": { "type": "object" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "givenName", "surname", "fullName", "sex", "spouseFamilyIds", "events", "updatedAt", "updatedBy"]
+    },
+    "Family": {
+      "title": "Family",
+      "description": "Union record linking partners, wedding details, and children.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "gedcomId": { "type": "string", "maxLength": 64 },
+        "husbandId": { "type": "string", "maxLength": 128 },
+        "wifeId": { "type": "string", "maxLength": 128 },
+        "childIds": { "type": "array", "description": "Bounded list of up to 40 child person IDs." },
+        "marriageDate": { "type": "string", "maxLength": 80 },
+        "marriageYear": { "type": "number" },
+        "marriageMonth": { "type": "number" },
+        "marriageDay": { "type": "number" },
+        "marriagePlace": { "type": "string", "maxLength": 240 },
+        "divorceDate": { "type": "string", "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 4000 },
+        "updatedAt": { "type": "object" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "childIds", "updatedAt", "updatedBy"]
+    },
+    "Attachment": {
+      "title": "Attachment",
+      "description": "Scanned document or photograph attached to a person.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "kind": { "type": "string", "enum": ["photo", "document", "certificate", "letter", "census"] },
+        "dateLabel": { "type": "string", "maxLength": 80 },
+        "caption": { "type": "string", "maxLength": 1000 },
+        "externalUrl": { "type": "string", "maxLength": 1200 },
+        "thumbnailDataUrl": { "type": "string", "maxLength": 180000 },
+        "uploadedAt": { "type": "object" },
+        "uploadedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "title", "kind", "uploadedAt", "uploadedBy"]
+    },
+    "ArchiveDocument": {
+      "title": "ArchiveDocument",
+      "description": "Shared archive document or photograph linked to one or more people and an event label.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "eventType": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "dateLabel": { "type": "string", "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "linkedPersonIds": { "type": "array", "description": "Bounded list of 1 to 10 linked person IDs." },
+        "externalUrl": { "type": "string", "maxLength": 1200 },
+        "thumbnailDataUrl": { "type": "string", "maxLength": 90000 },
+        "mimeType": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "fileName": { "type": "string", "maxLength": 180 },
+        "chunkCount": { "type": "number", "description": "Number of full-size data chunks stored in subcollection (0..6)." },
+        "uploadedAt": { "type": "object" },
+        "updatedAt": { "type": "object" },
+        "uploadedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "title", "eventType", "linkedPersonIds", "mimeType", "chunkCount", "uploadedAt", "updatedAt", "uploadedBy"]
+    },
+    "DocumentChunk": {
+      "title": "DocumentChunk",
+      "description": "Chunk of a full-resolution uploaded document stored separately from metadata for fast listing.",
+      "type": "object",
+      "properties": {
+        "docId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "index": { "type": "number" },
+        "data": { "type": "string", "minLength": 1, "maxLength": 450000 }
+      },
+      "required": ["docId", "index", "data"]
+    }
+  },
+  "firestore": {
+    "/archive/{docId}": {
+      "schema": { "$ref": "#/entities/ArchiveState" },
+      "description": "Singleton archive state (state). Public read, admin owner write."
+    },
+    "/people/{personId}": {
+      "schema": { "$ref": "#/entities/Person" },
+      "description": "Individual ancestral records. Public read, admin & Hambling write."
+    },
+    "/people/{personId}/attachments/{attachmentId}": {
+      "schema": { "$ref": "#/entities/Attachment" },
+      "description": "Legacy per-person attachments."
+    },
+    "/families/{familyId}": {
+      "schema": { "$ref": "#/entities/Family" },
+      "description": "Union records linking partners, wedding details, and children."
+    },
+    "/documents/{docId}": {
+      "schema": { "$ref": "#/entities/ArchiveDocument" },
+      "description": "Shared archive documents linked to 1-10 people and an event label. Public read, admin & Hambling write."
+    },
+    "/documents/{docId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/DocumentChunk" },
+      "description": "Chunked full-size document payloads fetched on demand when opening a thumbnail."
+    }
+  }
+}

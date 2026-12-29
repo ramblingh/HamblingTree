@@ -1,0 +1,281 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email is string;
+    }
+
+    function authEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    // Only the main 'admin' account (mapped to admin@heirloom-archive.app) can upload/reset the GEDCOM or manage archive state
+    function isArchiveOwner() {
+      return isSignedIn() && authEmail() == 'admin@heirloom-archive.app';
+    }
+
+    // Both 'admin' and 'Hambling' accounts can edit people, families, wedding dates, attachments, and add new people anywhere
+    function isEditor() {
+      return isSignedIn() && authEmail() in ['admin@heirloom-archive.app', 'hambling@heirloom-archive.app'];
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalNumber(data, key) {
+      return !(key in data) || (data[key] is number);
+    }
+
+    function isValidArchiveState(data) {
+      return data.keys().hasAll(['initialized', 'locked', 'treeTitle', 'ownerUid', 'personCount', 'familyCount', 'importedAt', 'updatedAt'])
+        && data.keys().hasOnly(['initialized', 'locked', 'treeTitle', 'ownerUid', 'personCount', 'familyCount', 'rootPersonId', 'importedAt', 'updatedAt'])
+        && data.initialized is bool
+        && data.locked is bool
+        && data.treeTitle is string && data.treeTitle.size() >= 1 && data.treeTitle.size() <= 120
+        && isValidId(data.ownerUid)
+        && data.personCount is number && data.personCount >= 0 && data.personCount <= 20000
+        && data.familyCount is number && data.familyCount >= 0 && data.familyCount <= 20000
+        && isOptionalString(data, 'rootPersonId', 128)
+        && data.importedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPerson(data) {
+      return data.keys().hasAll(['id', 'givenName', 'surname', 'fullName', 'sex', 'spouseFamilyIds', 'events', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly([
+          'id', 'gedcomId', 'givenName', 'surname', 'fullName', 'sex',
+          'birthDate', 'birthYear', 'birthMonth', 'birthDay', 'birthPlace', 'birthLat', 'birthLng',
+          'deathDate', 'deathYear', 'deathMonth', 'deathDay', 'deathPlace', 'deathLat', 'deathLng',
+          'burialPlace', 'occupation', 'biography', 'notes', 'sources', 'avatarUrl',
+          'parentFamilyId', 'spouseFamilyIds', 'events', 'updatedAt', 'updatedBy'
+        ])
+        && isValidId(data.id)
+        && isOptionalString(data, 'gedcomId', 64)
+        && data.givenName is string && data.givenName.size() <= 160
+        && data.surname is string && data.surname.size() <= 120
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 280
+        && data.sex in ['M', 'F', 'X', 'U']
+        && isOptionalString(data, 'birthDate', 80)
+        && isOptionalNumber(data, 'birthYear')
+        && isOptionalNumber(data, 'birthMonth')
+        && isOptionalNumber(data, 'birthDay')
+        && isOptionalString(data, 'birthPlace', 240)
+        && isOptionalNumber(data, 'birthLat')
+        && isOptionalNumber(data, 'birthLng')
+        && isOptionalString(data, 'deathDate', 80)
+        && isOptionalNumber(data, 'deathYear')
+        && isOptionalNumber(data, 'deathMonth')
+        && isOptionalNumber(data, 'deathDay')
+        && isOptionalString(data, 'deathPlace', 240)
+        && isOptionalNumber(data, 'deathLat')
+        && isOptionalNumber(data, 'deathLng')
+        && isOptionalString(data, 'burialPlace', 240)
+        && isOptionalString(data, 'occupation', 200)
+        && isOptionalString(data, 'biography', 8000)
+        && isOptionalString(data, 'notes', 8000)
+        && isOptionalString(data, 'sources', 4000)
+        && isOptionalString(data, 'avatarUrl', 1000)
+        && isOptionalString(data, 'parentFamilyId', 128)
+        && data.spouseFamilyIds is list && data.spouseFamilyIds.size() <= 20
+        && (data.spouseFamilyIds.size() == 0 || data.spouseFamilyIds[0] is string)
+        && data.events is list && data.events.size() <= 40
+        && (data.events.size() == 0 || data.events[0] is map)
+        && data.updatedAt is timestamp
+        && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidFamily(data) {
+      return data.keys().hasAll(['id', 'childIds', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly([
+          'id', 'gedcomId', 'husbandId', 'wifeId', 'childIds',
+          'marriageDate', 'marriageYear', 'marriageMonth', 'marriageDay', 'marriagePlace', 'marriageLat', 'marriageLng',
+          'divorceDate', 'notes', 'updatedAt', 'updatedBy'
+        ])
+        && isValidId(data.id)
+        && isOptionalString(data, 'gedcomId', 64)
+        && isOptionalString(data, 'husbandId', 128)
+        && isOptionalString(data, 'wifeId', 128)
+        && data.childIds is list && data.childIds.size() <= 40
+        && (data.childIds.size() == 0 || data.childIds[0] is string)
+        && isOptionalString(data, 'marriageDate', 80)
+        && isOptionalNumber(data, 'marriageYear')
+        && isOptionalNumber(data, 'marriageMonth')
+        && isOptionalNumber(data, 'marriageDay')
+        && isOptionalString(data, 'marriagePlace', 240)
+        && isOptionalNumber(data, 'marriageLat')
+        && isOptionalNumber(data, 'marriageLng')
+        && isOptionalString(data, 'divorceDate', 80)
+        && isOptionalString(data, 'notes', 4000)
+        && data.updatedAt is timestamp
+        && data.updatedBy == request.auth.uid;
+    }
+
+    function isValidAttachment(data) {
+      return data.keys().hasAll(['id', 'title', 'kind', 'uploadedAt', 'uploadedBy'])
+        && data.keys().hasOnly(['id', 'title', 'kind', 'dateLabel', 'caption', 'externalUrl', 'thumbnailDataUrl', 'uploadedAt', 'uploadedBy'])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.kind in ['photo', 'document', 'certificate', 'letter', 'census']
+        && isOptionalString(data, 'dateLabel', 80)
+        && isOptionalString(data, 'caption', 1000)
+        && isOptionalString(data, 'externalUrl', 1200)
+        && isOptionalString(data, 'thumbnailDataUrl', 180000)
+        && data.uploadedAt is timestamp
+        && data.uploadedBy == request.auth.uid;
+    }
+
+    function isValidArchiveDocument(data) {
+      return data.keys().hasAll(['id', 'title', 'eventType', 'linkedPersonIds', 'mimeType', 'chunkCount', 'uploadedAt', 'updatedAt', 'uploadedBy'])
+        && data.keys().hasOnly([
+          'id', 'title', 'eventType', 'dateLabel', 'notes', 'linkedPersonIds',
+          'externalUrl', 'thumbnailDataUrl', 'mimeType', 'fileName', 'chunkCount',
+          'uploadedAt', 'updatedAt', 'uploadedBy'
+        ])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.eventType is string && data.eventType.size() >= 1 && data.eventType.size() <= 80
+        && isOptionalString(data, 'dateLabel', 80)
+        && isOptionalString(data, 'notes', 1500)
+        && data.linkedPersonIds is list && data.linkedPersonIds.size() >= 1 && data.linkedPersonIds.size() <= 10
+        && data.linkedPersonIds[0] is string
+        && isOptionalString(data, 'externalUrl', 1200)
+        && isOptionalString(data, 'thumbnailDataUrl', 90000)
+        && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 80
+        && isOptionalString(data, 'fileName', 180)
+        && data.chunkCount is number && data.chunkCount >= 0 && data.chunkCount <= 6
+        && data.uploadedAt is timestamp
+        && data.updatedAt is timestamp
+        && data.uploadedBy == request.auth.uid;
+    }
+
+    function isValidDocumentChunk(data) {
+      return data.keys().hasAll(['docId', 'index', 'data'])
+        && data.keys().hasOnly(['docId', 'index', 'data'])
+        && isValidId(data.docId)
+        && data.index is number && data.index >= 0 && data.index <= 5
+        && data.data is string && data.data.size() >= 1 && data.data.size() <= 450000;
+    }
+
+    // Singleton archive lock/state — public read, ONLY 'admin' owner can create/update/reset
+    match /archive/{docId} {
+      allow get: if docId == 'state';
+      allow create: if docId == 'state'
+        && isArchiveOwner()
+        && isValidArchiveState(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().importedAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if docId == 'state'
+        && isArchiveOwner()
+        && isValidArchiveState(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Family archive individuals — public read for visitors on any device, 'admin' & 'Hambling' write
+    match /people/{personId} {
+      allow get: if isValidId(personId);
+      allow list: if true;
+      allow create: if isValidId(personId)
+        && isEditor()
+        && isValidPerson(incoming())
+        && incoming().id == personId
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(personId)
+        && isEditor()
+        && isValidPerson(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(personId) && isEditor();
+
+      match /attachments/{attachmentId} {
+        allow get: if isValidId(personId) && isValidId(attachmentId);
+        allow list: if isValidId(personId);
+        allow create: if isValidId(personId)
+          && isValidId(attachmentId)
+          && isEditor()
+          && isValidAttachment(incoming())
+          && incoming().id == attachmentId
+          && incoming().uploadedAt == request.time;
+        allow update: if isValidId(personId)
+          && isValidId(attachmentId)
+          && isEditor()
+          && isValidAttachment(incoming())
+          && incoming().id == existing().id
+          && incoming().uploadedAt == request.time;
+        allow delete: if isValidId(personId) && isValidId(attachmentId) && isEditor();
+      }
+    }
+
+    // Family unions (marriages/wedding dates/children) — public read, 'admin' & 'Hambling' write
+    match /families/{familyId} {
+      allow get: if isValidId(familyId);
+      allow list: if true;
+      allow create: if isValidId(familyId)
+        && isEditor()
+        && isValidFamily(incoming())
+        && incoming().id == familyId
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(familyId)
+        && isEditor()
+        && isValidFamily(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(familyId) && isEditor();
+    }
+
+    // Shared archive documents linked to 1-10 people — public read, 'admin' & 'Hambling' write
+    match /documents/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create: if isValidId(docId)
+        && isEditor()
+        && isValidArchiveDocument(incoming())
+        && incoming().id == docId
+        && incoming().uploadedAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(docId)
+        && isEditor()
+        && isValidArchiveDocument(incoming())
+        && incoming().id == existing().id
+        && incoming().uploadedAt == existing().uploadedAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'eventType', 'dateLabel', 'notes', 'linkedPersonIds',
+          'externalUrl', 'thumbnailDataUrl', 'mimeType', 'fileName', 'chunkCount',
+          'updatedAt', 'uploadedBy'
+        ]);
+      allow delete: if isValidId(docId) && isEditor();
+
+      match /chunks/{chunkId} {
+        allow get: if isValidId(docId) && isValidId(chunkId);
+        allow list: if isValidId(docId);
+        allow create: if isValidId(docId)
+          && isValidId(chunkId)
+          && isEditor()
+          && isValidDocumentChunk(incoming())
+          && incoming().docId == docId;
+        allow update: if false;
+        allow delete: if isValidId(docId) && isValidId(chunkId) && isEditor();
+      }
+    }
+  }
+}
